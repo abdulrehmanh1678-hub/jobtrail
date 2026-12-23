@@ -22,7 +22,7 @@ test('popup', async ({ context, openPopup, site }) => {
   await popup.close();
   await page.goto(`${site}/plain`);
   const guessed = await openPopup(page);
-  await expect(guessed.getByText('Please check').first()).toBeVisible();
+  await expect(guessed.getByText('Guessed').first()).toBeVisible();
   await guessed.locator('main').screenshot({ path: 'docs/popup-guessed.png' });
 });
 

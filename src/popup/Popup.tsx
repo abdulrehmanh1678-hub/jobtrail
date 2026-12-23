@@ -85,7 +85,7 @@ function SaveForm({ page, existing, onDone, onSeparate }: FormProps) {
   };
 
   const guessTag = (name: keyof FoundFields) =>
-    !existing && page.ok && page.found.sources[name] === 'guess' && !touched.has(name) ? <span className="guess">Please check</span> : undefined;
+    !existing && page.ok && page.found.sources[name] === 'guess' && !touched.has(name) ? <span className="guess">Guessed</span> : undefined;
 
   const text = (name: 'title' | 'company' | 'location' | 'salary' | 'type' | 'url' | 'contact', label: string) => (
     <Field label={label} tag={name === 'contact' ? undefined : guessTag(name)}>

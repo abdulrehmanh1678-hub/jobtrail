@@ -41,7 +41,7 @@ test('knows a job it has saved before', async ({ context, openPopup, site }) => 
   const page = await context.newPage();
   await page.goto(`${site}/plain`);
   const first = await openPopup(page);
-  await expect(first.getByText('Please check').first()).toBeVisible();
+  await expect(first.getByText('Guessed').first()).toBeVisible();
   await first.getByRole('button', { name: 'Save job' }).click();
   await expect(first.getByRole('heading', { name: 'Job saved' })).toBeVisible();
   await first.close();
