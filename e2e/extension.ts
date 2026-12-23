@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { type AddressInfo, createServer as createSocket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { type BrowserContext, chromium, type Page, test as base, type Worker } from '@playwright/test';
+import { type Browser, type BrowserContext, chromium, expect, type Page, test as base, type Worker } from '@playwright/test';
 
 interface Fixtures {
   context: BrowserContext;
@@ -12,11 +12,20 @@ interface Fixtures {
   extensionId: string;
   /** Addresses of the invented job pages, served from this machine. */
   site: string;
+  debugPort: number;
   /** Opens the popup over a page by pressing the real keyboard shortcut, and gives back the popup. */
   openPopup: (page: Page) => Promise<Page>;
 }
 
 const extension = resolve('dist');
+
+const freePort = () =>
+  new Promise<number>((done) => {
+    const probe = createSocket().listen(0, '127.0.0.1', () => {
+      const { port } = probe.address() as AddressInfo;
+      probe.close(() => done(port));
+    });
+  });
 
 export const test = base.extend<Fixtures>({
    
@@ -35,14 +44,23 @@ export const test = base.extend<Fixtures>({
     server.close();
   },
 
-  context: async ({ colorScheme }, use) => {
+   
+  debugPort: async ({}, use) => use(await freePort()),
+
+  context: async ({ colorScheme, debugPort }, use) => {
     const profile = mkdtempSync(join(tmpdir(), 'jobtrail-'));
     const context = await chromium.launchPersistentContext(profile, {
       channel: 'chromium',
       headless: false,
       viewport: null,
       colorScheme,
-      args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, '--window-size=1360,860', '--window-position=0,0'],
+      args: [
+        `--disable-extensions-except=${extension}`,
+        `--load-extension=${extension}`,
+        `--remote-debugging-port=${debugPort}`,
+        '--window-size=1360,860',
+        '--window-position=0,0',
+      ],
     });
     await use(context);
     await context.close();
@@ -57,21 +75,30 @@ export const test = base.extend<Fixtures>({
     await use(new URL(worker.url()).host);
   },
 
-  openPopup: async ({ context, worker }, use) => {
+  openPopup: async ({ debugPort, worker }, use) => {
+    const connections: Browser[] = [];
     await use(async (page) => {
       await page.bringToFront();
-      await page.locator('body').click({ position: { x: 5, y: 5 } });
+      await page.locator('h1').click();
       // The shortcut has to be a real key press. It is what makes Chrome grant activeTab, and a
       // press sent through the debugging protocol goes to the page and never reaches the browser.
       const shortcut = await worker.evaluate(async () => (await chrome.commands.getAll()).find((command) => command.name === '_execute_action')?.shortcut);
       if (!shortcut) throw new Error('Chrome gave the popup no shortcut.');
-      const opened = context.waitForEvent('page', { predicate: (candidate) => candidate.url().includes('/popup.html') || candidate.url() === '', timeout: 15_000 });
       execFileSync('xdotool', ['key', '--clearmodifiers', shortcut.toLowerCase()]);
-      const popup = await opened;
-      await popup.waitForURL(/popup\.html/);
+      await expect.poll(() => worker.evaluate(async () => (await chrome.runtime.getContexts({ contextTypes: ['POPUP' as chrome.runtime.ContextType] })).length)).toBe(1);
+
+      // Playwright overlooks a popup that opens while it is connected, but sees one that is already there.
+      const connection = await chromium.connectOverCDP(`http://127.0.0.1:${debugPort}`);
+      connections.push(connection);
+      const popup = connection
+        .contexts()
+        .flatMap((other) => other.pages())
+        .find((candidate) => candidate.url().endsWith('/popup.html'));
+      if (!popup) throw new Error('The popup opened, but the test could not reach it.');
       return popup;
     });
+    for (const connection of connections) await connection.close();
   },
 });
 
-export { expect } from '@playwright/test';
+export { expect };
