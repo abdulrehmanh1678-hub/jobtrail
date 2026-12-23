@@ -82,5 +82,5 @@ function When({ job, today, due }: { job: Job; today: Day; due: boolean }) {
     return <p className={left <= 3 ? 'soon' : undefined}>Apply by {formatDay(job.deadline, today)}</p>;
   }
   const since = job.history.at(-1)?.on;
-  return since ? <p>{relativeDay(since, today) === 'today' ? 'Since today' : `Since ${formatDay(since, today)}`}</p> : null;
+  return since ? <p>Moved here {since === today ? 'today' : formatDay(since, today)}</p> : null;
 }

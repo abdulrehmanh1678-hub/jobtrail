@@ -9,6 +9,9 @@ test('reads a job page after one key press and saves it to the board', async ({ 
   await expect(popup.getByLabel('Job title')).toHaveValue('Junior Backend Developer & Tester');
   await expect(popup.getByLabel('Company')).toHaveValue('Harbour Loop');
   await expect(popup.getByLabel('Location')).toHaveValue('Porto, Portugal');
+  // Chrome never makes a popup taller than 600 pixels, so the Save button has to fit above that.
+  const button = await popup.getByRole('button', { name: 'Save job' }).boundingBox();
+  expect((button?.y ?? Infinity) + (button?.height ?? 0)).toBeLessThanOrEqual(600);
   await popup.getByText('Applied', { exact: true }).click();
   await popup.getByRole('button', { name: 'Save job' }).click();
   await expect(popup.getByRole('heading', { name: 'Job saved under Applied' })).toBeVisible();
@@ -38,7 +41,7 @@ test('knows a job it has saved before', async ({ context, openPopup, site }) => 
   const page = await context.newPage();
   await page.goto(`${site}/plain`);
   const first = await openPopup(page);
-  await expect(first.getByText('Guessed, please check').first()).toBeVisible();
+  await expect(first.getByText('Please check').first()).toBeVisible();
   await first.getByRole('button', { name: 'Save job' }).click();
   await expect(first.getByRole('heading', { name: 'Job saved' })).toBeVisible();
   await first.close();

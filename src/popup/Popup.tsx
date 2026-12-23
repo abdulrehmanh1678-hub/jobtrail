@@ -85,7 +85,7 @@ function SaveForm({ page, existing, onDone, onSeparate }: FormProps) {
   };
 
   const guessTag = (name: keyof FoundFields) =>
-    !existing && page.ok && page.found.sources[name] === 'guess' && !touched.has(name) ? <span className="guess">Guessed, please check</span> : undefined;
+    !existing && page.ok && page.found.sources[name] === 'guess' && !touched.has(name) ? <span className="guess">Please check</span> : undefined;
 
   const text = (name: 'title' | 'company' | 'location' | 'salary' | 'type' | 'url' | 'contact', label: string) => (
     <Field label={label} tag={name === 'contact' ? undefined : guessTag(name)}>
@@ -124,8 +124,10 @@ function SaveForm({ page, existing, onDone, onSeparate }: FormProps) {
     <form onSubmit={(event) => void save(event)} noValidate>
       <Notice page={page} existing={existing} today={today} onSeparate={onSeparate} />
       {text('title', 'Job title')}
-      {text('company', 'Company')}
-      {text('location', 'Location')}
+      <div className="pair">
+        {text('company', 'Company')}
+        {text('location', 'Location')}
+      </div>
       <Trail value={stage} onChange={pickStage} name="stage" />
       <FollowUp value={fields.followUp} today={today} onChange={(day) => set('followUp', day)} />
       <Field label="Notes">

@@ -21,7 +21,7 @@ describe('the popup', () => {
     const user = userEvent.setup();
     await show('structured', 'https://harbour-loop.example/jobs/12');
     expect(box(/Company/).value).toBe('Harbour Loop');
-    expect(screen.queryByText(/Guessed/)).toBeNull();
+    expect(screen.queryByText('Please check')).toBeNull();
     await user.type(box(/Notes/), 'Mention the ports');
     await user.click(screen.getByRole('button', { name: 'Save job' }));
     expect(await screen.findByRole('heading', { name: 'Job saved' })).toBeTruthy();
@@ -37,9 +37,9 @@ describe('the popup', () => {
   it('marks guesses until they are corrected', async () => {
     const user = userEvent.setup();
     const title = await show('plain');
-    const before = screen.getAllByText('Guessed, please check').length;
+    const before = screen.getAllByText('Please check').length;
     await user.type(title, '!');
-    expect(screen.getAllByText('Guessed, please check')).toHaveLength(before - 1);
+    expect(screen.getAllByText('Please check')).toHaveLength(before - 1);
   });
 
   it('suggests a follow-up after a week when the job was applied for', async () => {

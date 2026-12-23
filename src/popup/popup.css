@@ -6,7 +6,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 8px 10px 16px;
+  padding: 7px 8px 7px 16px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
@@ -23,6 +23,10 @@
   min-height: 160px;
   place-content: center;
   color: var(--ink-soft);
+}
+
+.popup textarea {
+  min-height: 54px;
 }
 
 .popup .trail {

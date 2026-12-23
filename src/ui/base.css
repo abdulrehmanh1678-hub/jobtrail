@@ -14,7 +14,6 @@
   --blaze-wash: #fdf3d6;
   --danger: #a93226;
   --shadow: 0 8px 28px rgb(23 33 28 / 16%);
-  font: 14px/1.45 ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -40,8 +39,10 @@
   box-sizing: border-box;
 }
 
+/* Chrome shrinks the text on extension pages through the body, so the size has to be set there. */
 body {
   margin: 0;
+  font: 14px/1.45 ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
   background: var(--paper);
   color: var(--ink);
 }
@@ -193,6 +194,12 @@ textarea {
   color: var(--ink);
 }
 
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
 .quick {
   display: flex;
   flex-wrap: wrap;
@@ -252,6 +259,7 @@ textarea {
 
 .trail .stop {
   position: relative;
+  z-index: 1;
   width: 12px;
   height: 20px;
   border: 2px solid var(--line-strong);

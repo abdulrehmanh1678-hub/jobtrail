@@ -1,11 +1,7 @@
-.board {
-  font-size: 14px;
-}
-
 .layout {
-  min-height: 100vh;
+  height: 100vh;
   display: grid;
-  grid-template: auto 1fr / minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
 }
 
 .layout.with-details {
@@ -21,6 +17,10 @@
   padding: 10px 20px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
+}
+
+.top h1 {
+  display: flex;
 }
 
 .top nav {
@@ -56,6 +56,7 @@
 }
 
 main {
+  overflow-y: auto;
   padding: 16px 20px 72px;
 }
 
@@ -104,7 +105,7 @@ main {
 
 .columns {
   display: grid;
-  grid-template-columns: repeat(5, minmax(200px, 1fr));
+  grid-template-columns: repeat(5, minmax(160px, 1fr));
   gap: 12px;
   overflow-x: auto;
   padding-bottom: 8px;
@@ -210,9 +211,6 @@ main {
 }
 
 .details {
-  position: sticky;
-  top: 0;
-  max-height: 100vh;
   overflow-y: auto;
   border-left: 1px solid var(--line);
   background: var(--surface);
@@ -252,12 +250,6 @@ main {
   width: fit-content;
   color: var(--pine);
   font-weight: 550;
-}
-
-.pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
 }
 
 .history {
