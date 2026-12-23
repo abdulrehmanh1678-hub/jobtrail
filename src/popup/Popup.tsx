@@ -35,7 +35,13 @@ export function Popup() {
       </header>
       {view.name === 'reading' && <p className="reading">Reading this page…</p>}
       {view.name === 'form' && (
-        <SaveForm page={view.page} existing={view.existing} onDone={(job, isNew) => setView({ name: 'done', job, isNew })} />
+        <SaveForm
+          key={view.existing?.id ?? 'new'}
+          page={view.page}
+          existing={view.existing}
+          onDone={(job, isNew) => setView({ name: 'done', job, isNew })}
+          onSeparate={() => setView({ ...view, existing: null })}
+        />
       )}
       {view.name === 'done' && <Done job={view.job} isNew={view.isNew} onOpen={() => leave(view.job.id)} />}
     </main>
@@ -52,9 +58,11 @@ interface FormProps {
   page: PageRead;
   existing: Job | null;
   onDone: (job: Job, isNew: boolean) => void;
+  /** Some sites show every job at one address, so the saved copy can turn out to be another job. */
+  onSeparate: () => void;
 }
 
-function SaveForm({ page, existing, onDone }: FormProps) {
+function SaveForm({ page, existing, onDone, onSeparate }: FormProps) {
   const today = toDay(new Date());
   const [fields, setFields] = useState<JobFields>(() => {
     if (existing) return cleanFields(existing);
@@ -114,7 +122,7 @@ function SaveForm({ page, existing, onDone }: FormProps) {
 
   return (
     <form onSubmit={(event) => void save(event)} noValidate>
-      <Notice page={page} existing={existing} today={today} />
+      <Notice page={page} existing={existing} today={today} onSeparate={onSeparate} />
       {text('title', 'Job title')}
       {text('company', 'Company')}
       {text('location', 'Location')}
@@ -147,12 +155,17 @@ function SaveForm({ page, existing, onDone }: FormProps) {
   );
 }
 
-function Notice({ page, existing, today }: { page: PageRead; existing: Job | null; today: Day }) {
+function Notice({ page, existing, today, onSeparate }: { page: PageRead; existing: Job | null; today: Day; onSeparate: () => void }) {
   if (existing) {
     return (
-      <p className="note">
-        You saved this job {relativeDay(toDay(new Date(existing.createdAt)), today)}. It is in {STAGE_NAMES[existing.stage]}.
-      </p>
+      <div className="note">
+        <p>
+          You saved this job {relativeDay(toDay(new Date(existing.createdAt)), today)}. It is in {STAGE_NAMES[existing.stage]}.
+        </p>
+        <button type="button" className="button plain" onClick={onSeparate}>
+          It's a different job
+        </button>
+      </div>
     );
   }
   if (!page.ok) return <p className="note">Chrome doesn't let extensions read this page. You can fill it in yourself.</p>;

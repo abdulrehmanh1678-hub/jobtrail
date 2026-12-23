@@ -53,3 +53,8 @@
 .popup .done .button {
   justify-self: start;
 }
+
+.popup .note .button {
+  min-height: 26px;
+  margin-left: -8px;
+}

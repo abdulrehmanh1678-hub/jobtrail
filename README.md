@@ -12,7 +12,7 @@ Looking for work means dozens of tabs and a spreadsheet that is always a week be
 - **A board you can drag.** Saved, Applied, Interviewing, Offer, Closed, with notes, contacts and a dated history.
 - **Follow-ups that find you.** The toolbar icon shows how many are due today.
 - **Your spreadsheet still works.** Import and export CSV, with a preview of what will change.
-- **Nothing leaves the browser.** There is no server and no account, and the extension is not able to make a network request.
+- **Nothing leaves the browser.** There is no server and no account, and Chrome itself blocks the extension from making network requests.
 
 <table>
   <tr>
@@ -91,7 +91,7 @@ If the data names a different job from the heading, which happens on sites that 
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 140 unit and interface tests with Vitest and Testing Library |
+| `npm test` | 141 unit and interface tests with Vitest and Testing Library |
 | `npm run e2e` | Browser tests on the built extension in real Chromium |
 | `npm run lint`, `npm run typecheck` | ESLint and strict TypeScript |
 | `npm run package` | Zips the build into `release/`, after `npm run build` |

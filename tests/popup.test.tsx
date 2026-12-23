@@ -65,6 +65,17 @@ describe('the popup', () => {
     expect(await loadJobs()).toMatchObject([{ title: 'My own title', notes: 'Keep me', stage: 'offer' }]);
   });
 
+  it('saves a second job from the same address when the person says it is another one', async () => {
+    const user = userEvent.setup();
+    await putJobs([job({ url: 'https://jobs.example/post/1' })]);
+    await show('plain');
+    await user.click(screen.getByRole('button', { name: "It's a different job" }));
+    expect(box(/Job title/).value).toBe('Data Analyst Intern');
+    await user.click(screen.getByRole('button', { name: 'Save job' }));
+    await screen.findByRole('heading', { name: 'Job saved' });
+    expect(await loadJobs()).toHaveLength(2);
+  });
+
   it('can be filled in by hand on a page Chrome keeps closed', async () => {
     const user = userEvent.setup();
     fakeChrome().scripting.executeScript.mockRejectedValue(new Error('Cannot access'));
