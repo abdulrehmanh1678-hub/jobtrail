@@ -1,0 +1,55 @@
+.popup {
+  width: 380px;
+}
+
+.popup header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 8px 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.popup form,
+.popup .done,
+.popup .reading {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px 16px;
+}
+
+.popup .reading {
+  min-height: 160px;
+  place-content: center;
+  color: var(--ink-soft);
+}
+
+.popup .trail {
+  margin: 2px 0;
+}
+
+.popup summary {
+  color: var(--pine);
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.popup .more {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.popup form > .button.main {
+  min-height: 38px;
+}
+
+.popup .done h1 {
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+
+.popup .done .button {
+  justify-self: start;
+}

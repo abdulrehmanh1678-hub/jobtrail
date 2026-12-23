@@ -1,0 +1,288 @@
+:root {
+  color-scheme: light dark;
+  --paper: #f4f6f3;
+  --surface: #ffffff;
+  --ink: #17211c;
+  --ink-soft: #55635b;
+  --line: #d9dfda;
+  --line-strong: #87958c;
+  --pine: #1e6148;
+  --pine-wash: #e3eee8;
+  --on-pine: #ffffff;
+  --blaze: #f2b51d;
+  --on-blaze: #17211c;
+  --blaze-wash: #fdf3d6;
+  --danger: #a93226;
+  --shadow: 0 8px 28px rgb(23 33 28 / 16%);
+  font: 14px/1.45 ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111714;
+    --surface: #1a221e;
+    --ink: #e8eeea;
+    --ink-soft: #a3b3aa;
+    --line: #2f3a34;
+    --line-strong: #718278;
+    --pine: #63c79b;
+    --pine-wash: #1f3029;
+    --on-pine: #0d1813;
+    --blaze-wash: #352d14;
+    --danger: #f0897c;
+    --shadow: 0 8px 28px rgb(0 0 0 / 50%);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.brand img {
+  width: 22px;
+  height: 22px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--pine-wash);
+}
+
+.button.main {
+  border-color: var(--pine);
+  background: var(--pine);
+  color: var(--on-pine);
+}
+
+.button.main:hover {
+  filter: brightness(1.1);
+}
+
+.button.plain {
+  border-color: transparent;
+  background: none;
+  color: var(--pine);
+  padding: 0 8px;
+}
+
+.button.plain:hover {
+  background: var(--pine-wash);
+}
+
+.button.danger {
+  color: var(--danger);
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.field-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.field input,
+.field select,
+.field textarea,
+.control {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.field textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.guess {
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--blaze-wash);
+  color: var(--ink);
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.quick .button {
+  min-height: 26px;
+  padding: 0 7px;
+  font-size: 12.5px;
+}
+
+.note {
+  padding: 9px 11px;
+  border-left: 4px solid var(--blaze);
+  background: var(--blaze-wash);
+}
+
+.error {
+  color: var(--danger);
+  font-weight: 550;
+}
+
+/* The trail: one stop for each stage, filled as far as the job has got. */
+.trail {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.trail label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 2px 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.trail label::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--line-strong);
+}
+
+.trail label:first-of-type::before {
+  display: none;
+}
+
+.trail .stop {
+  position: relative;
+  width: 12px;
+  height: 20px;
+  border: 2px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+.trail .passed::before {
+  background: var(--pine);
+}
+
+.trail .passed .stop {
+  border-color: var(--pine);
+  background: var(--pine);
+}
+
+.trail .here {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.trail .here .stop {
+  border-color: var(--pine);
+  background: var(--blaze);
+}
+
+.trail label:hover .stop {
+  border-color: var(--pine);
+}
+
+.trail input:focus-visible + .stop {
+  outline: 2px solid var(--pine);
+  outline-offset: 3px;
+}
