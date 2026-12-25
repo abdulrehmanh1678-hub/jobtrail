@@ -91,7 +91,7 @@ If the data names a different job from the heading, which happens on sites that 
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 151 unit and interface tests with Vitest and Testing Library |
+| `npm test` | 157 unit and interface tests with Vitest and Testing Library |
 | `npm run e2e` | Browser tests on the built extension in real Chromium |
 | `npm run lint`, `npm run typecheck` | ESLint and strict TypeScript |
 | `npm run package` | Zips the build into `release/`, after `npm run build` |

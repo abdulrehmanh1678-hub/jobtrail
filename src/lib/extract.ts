@@ -230,17 +230,27 @@ function readDeadline(value: unknown): string {
 }
 
 /** Headings that name the page and not the job. */
-const GENERIC = /^(careers?|jobs?|job (details?|description|openings?|search|board)|open (roles|positions)|vacanc(y|ies)|home|apply( now)?|welcome|current openings?|join us|work (with|for) us)$/i;
+const GENERIC =
+  /^((careers?|jobs?|job (details?|description|openings?|search|board)|open (roles|positions)|vacanc(y|ies)|current openings?)( (at|with) .+)?|careers? (page|site|portal)|home|apply( now)?|welcome|join us|work (with|for) us)$/i;
 /** Labels and buttons that sit in elements named after the thing they are about. */
 const LABEL = /^(company|employer|location|about|view|see|show|follow|search|all|more|visit|get|select|change|filter|share|save)\b|[:?]$|\b(jobs|reviews|profile|website)$/i;
 
 const firstHint = (hints: string[]): string => hints.map((hint) => line(hint, 120)).find((hint) => hint.length > 1 && !LABEL.test(hint)) ?? '';
 
+/** Stands in for the job's name while the rest of a page title is read. */
+const JOB = 'JOB-TITLE';
+
 /** The last resort: headings, page titles and element names. */
 function readPage(page: PageSnapshot): Partial<FoundFields> {
   const site = line(page.meta['og:site_name']);
-  const pageTitle = line(page.meta['og:title']) || line(page.documentTitle);
-  const segments = pageTitle
+  // Sites count unread messages in the title, and some name the form and not the job.
+  const pageTitle = (line(page.meta['og:title']) || line(page.documentTitle)).replace(/^\(\d+\+?\)\s+/, '').replace(/^job application for\s+/i, '');
+  const heading = line(page.heading);
+  const job = heading && !GENERIC.test(heading) && fold(heading) !== fold(site) ? heading : '';
+  // The heading can hold a dash of its own ("Developer - Islamabad"), so it is taken off before the title is split.
+  const leads = job && pageTitle.slice(0, job.length).toLowerCase() === job.toLowerCase() && !/^[\p{L}\p{N}]/u.test(pageTitle.slice(job.length));
+  const after = leads ? pageTitle.slice(job.length) : null;
+  const segments = (after === null ? pageTitle : `${JOB}${after}`)
     .split(/\s+[|·•–—-]\s+|\s*\|\s*/)
     .map((segment) => segment.trim())
     .filter((segment) => segment && fold(segment) !== fold(site) && !GENERIC.test(segment));
@@ -251,19 +261,23 @@ function readPage(page: PageSnapshot): Partial<FoundFields> {
 
   // "Harbour Loop is hiring a Data Analyst in Porto"
   const hiring = /^(.{2,80}?)\s+(?:is\s+)?hiring\s+(?:an?\s+)?(.{2,120}?)(?:\s+in\s+(.{2,80}))?$/i.exec(segments[0] ?? '');
+  // "Data Analyst job in Porto"
+  const placed = /^(.{2,120}?)\s+(?:job|vacancy)\s+in\s+(.{2,80})$/i.exec(segments[0] ?? '');
   // "Data Analyst at Harbour Loop"
   const at = /^(.{2,120}?)\s+(?:at|@)\s+(.{2,80})$/i.exec(segments[0] ?? '');
   if (hiring) {
     company ||= hiring[1] ?? '';
     titleFromPage = hiring[2] ?? '';
     location ||= hiring[3] ?? '';
+  } else if (placed) {
+    titleFromPage = placed[1] ?? '';
+    location ||= placed[2] ?? '';
   } else if (at) {
     titleFromPage = at[1] ?? '';
     company ||= at[2] ?? '';
   }
 
-  const heading = line(page.heading);
-  const title = heading && !GENERIC.test(heading) && fold(heading) !== fold(site) ? heading : titleFromPage;
+  const title = job || titleFromPage;
 
   // Without a job title, a company name on its own says nothing about the page.
   if (!title) return {};

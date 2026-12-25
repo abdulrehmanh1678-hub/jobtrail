@@ -125,9 +125,33 @@ describe('a page with no job data', () => {
     ['Data Analyst - Quillstone - JobNest', { title: 'Data Analyst', company: 'Quillstone' }],
     ['Data Analyst | JobNest', { title: 'Data Analyst', company: 'JobNest' }],
     ['Front-end Developer – Saltmarsh Games', { title: 'Front-end Developer', company: 'Saltmarsh Games' }],
+    ['(3) Data Analyst | Quillstone | JobNest', { title: 'Data Analyst', company: 'Quillstone' }],
+    ['Job Application for Data Analyst at Quillstone', { title: 'Data Analyst', company: 'Quillstone' }],
+    ['Data Analyst job in Leeds - Quillstone', { title: 'Data Analyst', company: 'Quillstone', location: 'Leeds' }],
   ])('reads the page title "%s"', (title, expected) => {
     const html = `<title>${title}</title><meta property="og:site_name" content="JobNest"><h1>Job details</h1>`;
     expect(read(html).fields).toMatchObject(expected);
+  });
+
+  // Seen on two job boards in Pakistan, with the names changed.
+  it('reads the page title around a heading that has a dash of its own', () => {
+    const html = '<title>Fullstack Developer - Islamabad - Quill! Global | Career Page</title><h1>Fullstack Developer - Islamabad</h1>';
+    expect(read(html).fields).toMatchObject({ title: 'Fullstack Developer - Islamabad', company: 'Quill! Global' });
+  });
+
+  it('takes the place from a page title that goes on after the heading', () => {
+    const html = '<title>Intermediate PHP Developer job in Islamabad - Quillstone Web</title><h1>Intermediate PHP Developer</h1>';
+    expect(read(html).fields).toMatchObject({ title: 'Intermediate PHP Developer', company: 'Quillstone Web', location: 'Islamabad' });
+    const longer = '<title>Data Analysts Weekly - Quillstone</title><h1>Data Analyst</h1>';
+    expect(read(longer).fields).toMatchObject({ title: 'Data Analyst', company: 'Quillstone' });
+    const at = '<title>Data Analyst at Quillstone | JobNest</title><h1>Data Analyst</h1>';
+    expect(read(at).fields).toMatchObject({ title: 'Data Analyst', company: 'Quillstone' });
+  });
+
+  it("doesn't take a list of openings for a job", () => {
+    const { fields, warning } = read('<title>Jobs at New Heights</title><h1>Current openings at New Heights</h1>');
+    expect(warning).toBe('nothing');
+    expect(fields.title).toBe('');
   });
 
   it('says so when there is nothing to read', () => {
