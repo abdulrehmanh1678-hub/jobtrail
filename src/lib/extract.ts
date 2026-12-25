@@ -30,12 +30,17 @@ const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : valu
 const oneLine = (value: unknown, max?: number) => line(typeof value === 'string' ? htmlToText(value, 1000) : value, max);
 
 export function extractJob(page: PageSnapshot): Extraction {
-  const postings = page.jsonLd.flatMap((source) => findPostings(parseLoose(source)));
-  const { posting, warning } = choosePosting(postings, page);
+  const published = choosePosting(
+    page.jsonLd.flatMap((source) => findPostings(parseLoose(source))),
+    page,
+  );
+  const inPage = choosePosting(findPostings(page.embedded), page);
+  // Markup in the page fills the gaps of the JSON. When either can't tell which job is meant, neither can the other.
+  const warning = published.warning ?? inPage.warning;
 
   const layers: [Source, Partial<FoundFields>][] = [
-    ['data', posting ? readPosting(posting) : {}],
-    ['data', page.microdata && warning !== 'several' ? readMicrodata(page.microdata) : {}],
+    ['data', published.posting ? readPosting(published.posting) : {}],
+    ['data', inPage.posting && warning !== 'several' ? readPosting(inPage.posting) : {}],
     ['guess', readPage(page)],
   ];
 
@@ -132,22 +137,10 @@ function readPosting(posting: Json): Partial<FoundFields> {
     title: oneLine(posting['title'] ?? posting['name']),
     company: oneLine(isObject(employer) ? (employer['name'] ?? employer['legalName']) : employer),
     location: readLocation(posting),
-    salary: readSalary(posting['baseSalary']) || readSalary(list(posting['estimatedSalary'])[0]),
+    salary: readSalary(posting['baseSalary'], posting['salaryCurrency']) || readSalary(list(posting['estimatedSalary'])[0], posting['salaryCurrency']),
     type: readType(posting['employmentType']),
     deadline: readDeadline(posting['validThrough']),
     description: htmlToText(posting['description']),
-  };
-}
-
-function readMicrodata(item: Record<string, string>): Partial<FoundFields> {
-  return {
-    title: line(item['title']),
-    company: line(item['company']),
-    location: line(item['location']) || (item['jobLocationType'] === 'TELECOMMUTE' ? 'Remote' : ''),
-    salary: line(item['baseSalary'], 120),
-    type: readType(item['employmentType']),
-    deadline: readDeadline(item['validThrough']),
-    description: paragraphs(item['description']),
   };
 }
 
@@ -182,7 +175,9 @@ function readAmount(value: unknown): number | null {
   return Number.isFinite(amount) && amount > 0 ? amount : null;
 }
 
-export function readSalary(value: unknown): string {
+/** `currency` is the post's own `salaryCurrency`, the older way to say it, for a salary that is only a number. */
+export function readSalary(value: unknown, currency?: unknown): string {
+  if (typeof value === 'number' || (typeof value === 'string' && /^\s*\d[\d\s,]*(\.\d+)?\s*$/.test(value))) return readSalary({ value }, currency);
   if (typeof value === 'string') return oneLine(value, 120);
   if (!isObject(value)) return '';
   const inner = isObject(value['value']) ? value['value'] : value;
@@ -191,11 +186,11 @@ export function readSalary(value: unknown): string {
   const first = low ?? high;
   if (first === null) return '';
 
-  const currency = line(value['currency'] ?? inner['currency'], 3).toUpperCase();
+  const code = line(value['currency'] ?? inner['currency'] ?? currency, 3).toUpperCase();
   const money = (amount: number): string => {
     const digits = { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 };
     try {
-      return new Intl.NumberFormat('en-US', { style: 'currency', currency, ...digits }).format(amount);
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: code, ...digits }).format(amount);
     } catch {
       return new Intl.NumberFormat('en-US', digits).format(amount);
     }

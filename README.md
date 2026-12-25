@@ -67,7 +67,7 @@ job page ──▶ collectPage()  ──▶ extractJob() ──▶ popup form �
              reads raw text     works it out      and correct
 ```
 
-1. **Job data.** Many sites publish a [schema.org `JobPosting`](https://schema.org/JobPosting) for search engines. JobTrail reads it as JSON-LD or microdata, and copes with broken JSON, HTML that was escaped twice, nested graphs and pages that list several jobs.
+1. **Job data.** Many sites publish a [schema.org `JobPosting`](https://schema.org/JobPosting) for search engines. JobTrail reads it as JSON-LD, microdata or RDFa, and copes with broken JSON, HTML that was escaped twice, nested graphs and pages that list several jobs. The tests include schema.org's own example in all three forms.
 2. **The page itself.** If something is missing, it looks at the heading, the page title ("Data Analyst at Quillstone") and elements named after a company or location. Whatever comes from here is marked as a guess.
 3. **You.** Nothing is saved until you press the button.
 
@@ -91,7 +91,7 @@ If the data names a different job from the heading, which happens on sites that 
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 141 unit and interface tests with Vitest and Testing Library |
+| `npm test` | 151 unit and interface tests with Vitest and Testing Library |
 | `npm run e2e` | Browser tests on the built extension in real Chromium |
 | `npm run lint`, `npm run typecheck` | ESLint and strict TypeScript |
 | `npm run package` | Zips the build into `release/`, after `npm run build` |
@@ -105,7 +105,7 @@ npm run build
 xvfb-run -a -s "-screen 0 1400x900x24" npm run e2e
 ```
 
-All job pages in `tests/fixtures` are invented.
+The job pages in `tests/fixtures` are invented, apart from the example that schema.org publishes.
 
 ## Publishing it
 

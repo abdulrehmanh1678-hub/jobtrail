@@ -34,6 +34,34 @@ describe('a page with job data', () => {
     expect(sources.company).toBe('data');
   });
 
+  // schema.org's own example, which none of the invented pages were modelled on.
+  it.each(['microdata', 'rdfa', 'json-ld'])("reads schema.org's example as %s", (format) => {
+    const { fields, sources, warning } = read(fixture(`schema-org-${format}`));
+    expect(warning).toBeNull();
+    expect(fields).toMatchObject({ title: 'Software Engineer', location: 'Kirkland, WA', salary: '$100,000', type: 'Full-time' });
+    expect(fields.description).toContain('seeks a full-time mid-level software engineer');
+    // The JSON-LD version of the example leaves the employer out.
+    expect(fields.company).toBe(format === 'json-ld' ? '' : 'ABC Company Inc.');
+    expect(sources).toMatchObject({ title: 'data', location: 'data', salary: 'data' });
+  });
+
+  it('reads a salary range nested in the markup', () => {
+    const { fields } = read(`<h1>Clerk</h1><div itemscope itemtype="http://schema.org/JobPosting"><a itemprop="title" href="/apply">Clerk</a>
+      <div itemprop="baseSalary" itemscope itemtype="http://schema.org/MonetaryAmount"><meta itemprop="currency" content="EUR">
+        <span itemprop="value" itemscope itemtype="http://schema.org/QuantitativeValue">
+          <span itemprop="minValue">2,100</span> to <span itemprop="maxValue">2,600</span> <meta itemprop="unitText" content="MONTH"></span></div>
+      <span itemprop="jobLocation">Leeds</span><span itemprop="jobLocation">York</span></div>`);
+    expect(fields).toMatchObject({ title: 'Clerk', salary: '€2,100 to €2,600 a month', location: 'Leeds; York' });
+  });
+
+  it("doesn't take the employer's address for the place of work", () => {
+    const { fields } = read(`<h1>Clerk</h1><div itemscope itemtype="https://schema.org/JobPosting"><b itemprop="title">Clerk</b>
+      <div itemprop="hiringOrganization" itemscope itemtype="https://schema.org/Organization"><b itemprop="name">Quillstone</b>
+        <div itemprop="jobLocation">Head office, Oslo</div></div>
+      <div itemprop="jobLocation">Bergen</div></div>`);
+    expect(fields).toMatchObject({ company: 'Quillstone', location: 'Bergen' });
+  });
+
   it('fills gaps in the data from the page and marks them as guesses', () => {
     const { fields, sources } = read(`${posting({ title: 'Clerk' }, 'Clerk')}<div class="company-name">Quillstone</div>`);
     expect(fields.company).toBe('Quillstone');
@@ -63,6 +91,14 @@ describe('a page with several jobs', () => {
   it('picks the one in the heading', () => {
     const html = fixture('list').replace('<h1>Open roles</h1>', '<h1>QA Automation Engineer</h1>');
     expect(read(html, 'https://pinecast.example/search').fields.title).toBe('QA Automation Engineer');
+  });
+
+  it("doesn't pick the first job of a list that is marked up in the page", () => {
+    const item = (title: string, id: number) =>
+      `<li itemscope itemtype="https://schema.org/JobPosting"><a itemprop="url" href="/jobs/${id}"><span itemprop="title">${title}</span></a></li>`;
+    const html = `<title>Open roles</title><h1>Open roles</h1><ul>${item('Clerk', 1)}${item('Cook', 2)}</ul>`;
+    expect(read(html, 'https://pinecast.example/jobs')).toMatchObject({ warning: 'several', fields: { title: '' } });
+    expect(read(html, 'https://pinecast.example/jobs/2')).toMatchObject({ warning: null, fields: { title: 'Cook' } });
   });
 
   it('is not confused by the same job published twice', () => {
@@ -181,7 +217,15 @@ describe('readSalary', () => {
     [{ currency: 'EUR', value: { maxValue: 5000 } }, 'up to €5,000'],
     [{ currency: '??', value: 100 }, '100'],
     [{ currency: 'USD', value: { minValue: 0, maxValue: 0 } }, ''],
+    [48000, '48,000'],
+    ['48 000', '48,000'],
     ['Competitive', 'Competitive'],
+    ['30-35k', '30-35k'],
     [null, ''],
   ])('writes %j as "%s"', (value, expected) => expect(readSalary(value)).toBe(expected));
+
+  it('takes the currency from the post when the salary is only a number', () => {
+    expect(readSalary('52000', 'GBP')).toBe('£52,000');
+    expect(readSalary({ currency: 'EUR', value: 10 }, 'GBP')).toBe('€10');
+  });
 });

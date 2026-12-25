@@ -6,11 +6,15 @@ export interface PageSnapshot {
   meta: Record<string, string>;
   /** The text of each JSON-LD block, unparsed. */
   jsonLd: string[];
-  /** schema.org microdata for a job post, by property name. */
-  microdata: Record<string, string> | null;
+  /** Job posts marked up in the page's own HTML, as microdata or RDFa, in the shape that JSON-LD would have. */
+  embedded: MarkedUp[];
   /** Short texts from elements whose class, id or test id mentions the word. */
   hints: { company: string[]; location: string[] };
   description: string;
+}
+
+export interface MarkedUp {
+  [property: string]: string | MarkedUp | (string | MarkedUp)[];
 }
 
 /**
@@ -56,24 +60,36 @@ export function collectPage(): PageSnapshot {
     return found;
   };
 
-  let microdata: Record<string, string> | null = null;
-  const item = document.querySelector('[itemtype$="schema.org/JobPosting"]');
-  if (item) {
-    microdata = {};
-    const read = (element: Element | null, max = 300): string =>
-      element ? (element.getAttribute('content') ?? element.getAttribute('datetime') ?? text(element, max)).slice(0, max) : '';
-    for (const name of ['title', 'employmentType', 'validThrough', 'baseSalary', 'jobLocationType']) {
-      microdata[name] = read(item.querySelector(`[itemprop="${name}"]`));
+  // Microdata and RDFa say the same thing with other attributes. In both, a property belongs to the nearest item around it.
+  const readItem = (item: Element, scope: string, type: string, property: string, depth: number): MarkedUp => {
+    const last = (name: string) => name.replace(/^.*[/#:]/, '');
+    const found: MarkedUp = { '@type': (item.getAttribute(type) ?? '').trim().split(/\s+/).map(last).slice(0, 5) };
+    const holders = Array.from(item.querySelectorAll(`[${property}]`)).slice(0, 300);
+    for (const holder of holders) {
+      if (holder.parentElement?.closest(`[${scope}]`) !== item) continue;
+      const nested = holder.hasAttribute(scope) && depth < 4;
+      for (const name of (holder.getAttribute(property) ?? '').trim().split(/\s+/).map(last).slice(0, 5)) {
+        if (!name || name === '__proto__') continue;
+        const value = nested
+          ? readItem(holder, scope, type, property, depth + 1)
+          : name === 'url' && holder.hasAttribute('href')
+            ? String((holder as HTMLAnchorElement).href).slice(0, 4000)
+            : (holder.getAttribute('content') ?? holder.getAttribute('datetime') ?? text(holder, 20_000)).slice(0, name === 'description' ? 20_000 : 1000);
+        if (value === '') continue;
+        const before = found[name];
+        if (before === undefined) found[name] = value;
+        else if (!Array.isArray(before)) found[name] = [before, value];
+        else if (before.length < 50) before.push(value);
+      }
     }
-    microdata['description'] = read(item.querySelector('[itemprop="description"]'), 20_000);
-    const company = item.querySelector('[itemprop="hiringOrganization"]');
-    microdata['company'] = read(company?.querySelector('[itemprop="name"]') ?? company);
-    const place = item.querySelector('[itemprop="jobLocation"]');
-    const address = ['addressLocality', 'addressRegion', 'addressCountry']
-      .map((name) => read(place?.querySelector(`[itemprop="${name}"]`) ?? null))
-      .filter(Boolean);
-    microdata['location'] = address.length > 0 ? address.join(', ') : read(place);
-  }
+    return found;
+  };
+  const embedded = [
+    ...Array.from(document.querySelectorAll('[itemscope][itemtype*="schema.org/JobPosting" i]'), (item) => readItem(item, 'itemscope', 'itemtype', 'itemprop', 0)),
+    ...Array.from(document.querySelectorAll('[typeof~="JobPosting"], [typeof$=":JobPosting"], [typeof$="schema.org/JobPosting"]'), (item) =>
+      readItem(item, 'typeof', 'typeof', 'property', 0),
+    ),
+  ].slice(0, 50);
 
   let description = '';
   for (const element of Array.from(document.querySelectorAll('[class*="description" i], [id*="description" i]')).slice(0, 40)) {
@@ -89,7 +105,7 @@ export function collectPage(): PageSnapshot {
     heading,
     meta,
     jsonLd,
-    microdata,
+    embedded,
     hints: { company: hintsFor('company').concat(hintsFor('employer')).slice(0, 6), location: hintsFor('location') },
     description,
   };
